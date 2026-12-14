@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Care team live board</title>
+<meta name="claude:search" content="A full-screen live TV dashboard for a care coordination team. It reads a Google Sheet every 30 seconds and shows team totals, a patient journey funnel and a coordinator leaderboard ranked by navigation success. Dark green signage style, made for wall-mounted screens.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#00463c;--deep:#00362e;--line:rgba(230,245,200,.16);--ink:#ffffff;--soft:#b9d6c9;--lime:#e6f5c8;--coral:#ff6f59;--bar:#7fd1a8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+h1,h2,.num{font-family:"Inter Tight",Inter,system-ui,sans-serif}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:2vw;padding:2.6vh 3vw 1.6vh}
+h1{margin:0;font-size:clamp(26px,2.9vw,64px);line-height:1.05;font-weight:700;max-width:70vw}
+.sub{color:var(--soft);font-size:clamp(14px,1.1vw,24px);margin-top:.6vh}
+.live{display:flex;align-items:center;gap:.6vw;color:var(--lime);font-size:clamp(13px,1vw,22px);white-space:nowrap}
+.dot{width:.8vw;height:.8vw;min-width:10px;min-height:10px;border-radius:50%;background:var(--bar);box-shadow:0 0 0 0 rgba(127,209,168,.6);animation:pulse 2s infinite}
+.live.err{color:var(--coral)}.live.err .dot{background:var(--coral);animation:none}
+@keyframes pulse{70%{box-shadow:0 0 0 .8vw rgba(127,209,168,0)}100%{box-shadow:0 0 0 0 rgba(127,209,168,0)}}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 3vw}
+.kpi{padding:1.8vh 1vw 1.8vh 0}
+.kpi+.kpi{padding-left:1.2vw;border-left:1px solid var(--line)}
+.kpi .num{font-size:clamp(28px,3.4vw,76px);font-weight:700;line-height:1}
+.kpi .lbl{color:var(--soft);font-size:clamp(12px,.95vw,20px);margin-top:.5vh}
+.kpi .rate{color:var(--lime);font-size:clamp(12px,.95vw,20px);font-weight:600}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:3vw;padding:2.4vh 3vw 2.6vh;min-height:0}
+section{display:flex;flex-direction:column;min-height:0}
+h2{margin:0 0 1.4vh;font-size:clamp(16px,1.35vw,30px);font-weight:600;color:var(--lime)}
+.board{flex:1;display:grid;grid-auto-rows:minmax(0,1fr);gap:.6vh;min-height:0}
+.row{display:grid;grid-template-columns:2.2em minmax(0,7.5em) minmax(0,1fr) 4.2em;align-items:center;gap:1vw;font-size:clamp(14px,1.25vw,28px)}
+.rank{color:var(--soft);font-weight:600;text-align:right}
+.name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{height:62%;min-height:12px;background:rgba(255,255,255,.07);border-radius:4px;position:relative;overflow:hidden}
+.fill{position:absolute;inset:0 auto 0 0;background:var(--bar);border-radius:4px;transition:width .8s ease}
+.row.top .fill{background:var(--lime)}
+.row.low .fill{background:var(--coral)}
+.row .meta{position:absolute;left:.6em;top:50%;transform:translateY(-50%);font-size:.72em;color:#00362e;font-weight:600;white-space:nowrap}
+.pct{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;text-align:right}
+.funnel{flex:1;display:grid;grid-auto-rows:minmax(0,1fr);gap:1vh;min-height:0}
+.step{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.4vh}
+.step .top{display:flex;justify-content:space-between;align-items:baseline;font-size:clamp(13px,1.05vw,24px);color:var(--soft)}
+.step .top b{color:var(--ink);font-family:"Inter Tight",Inter,sans-serif;font-size:1.3em}
+.step .bar{background:var(--deep);border-radius:4px;overflow:hidden;min-height:10px}
+.step .bar i{display:block;height:100%;background:var(--bar);transition:width .8s ease}
+.step:first-child .bar i{background:var(--lime)}
+.drop{color:var(--coral)}
+footer{display:flex;justify-content:space-between;padding:0 3vw 1.6vh;color:var(--soft);font-size:clamp(11px,.8vw,18px)}
+.flash{animation:flash 1.6s ease}
+@keyframes flash{0%{color:var(--coral)}100%{}}
+.msg{margin:auto;text-align:center;color:var(--soft);font-size:clamp(16px,1.6vw,34px)}
+@media(max-width:900px){body{overflow:auto}main{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi:nth-child(4){border-left:0;padding-left:0}.board,.funnel{min-height:60vh}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="headline">Loading the team's numbers…</h1>
+    <div class="sub" id="sub">Care coordination · live from Google Sheets</div>
+  </div>
+  <div class="live" id="live"><span class="dot"></span><span id="status">Connecting</span></div>
+</header>
+<div class="kpis" id="kpis"></div>
+<main id="main">
+  <section>
+    <h2>Navigation success by coordinator</h2>
+    <div class="board" id="board"></div>
+  </section>
+  <section>
+    <h2>Team patient journey</h2>
+    <div class="funnel" id="funnel"></div>
+  </section>
+</main>
+<footer><span id="count"></span><span>Edit the Google Sheet and this screen updates on its own</span></footer>
+<script>
+{
+  var qs = new URLSearchParams(location.search);
+  var SHEET = qs.get('sheet') || '1Pxjtf1DwLI5yRt17hxYlF831XaA_DSqqdOlm2fymaHU';
+  var GID = qs.get('gid') || '0';
+  var REFRESH_S = Math.max(10, parseInt(qs.get('refresh') || '30', 10) || 30);
+  var URL_CSV = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(SHEET) + '/gviz/tq?tqx=out:csv&gid=' + encodeURIComponent(GID);
+
+  var last = null;
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var fmt = function (n) { return Math.round(n).toLocaleString('en-IN'); };
+  var pct = function (a, b) { return b > 0 ? Math.round(a / b * 100) : 0; };
+
+  function parseCsv(text) {
+    var rows = [], row = [], cur = '', q = false;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (q) {
+        if (ch === '"' && text[i + 1] === '"') { cur += '"'; i++; }
+        else if (ch === '"') q = false;
+        else cur += ch;
+      } else if (ch === '"') q = true;
+      else if (ch === ',') { row.push(cur); cur = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && text[i + 1] === '\n') i++;
+        row.push(cur); rows.push(row); row = []; cur = '';
+      } else cur += ch;
+    }
+    if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (c) { return c.trim() !== ''; }); });
+  }
+
+  function toModel(rows) {
+    if (rows.length < 2) throw new Error('The sheet has no data rows yet');
+    var head = rows[0].map(function (h) { return h.trim(); });
+    var people = rows.slice(1).filter(function (r) { return (r[0] || '').trim(); }).map(function (r) {
+      var o = { name: r[0].trim(), v: {} };
+      head.slice(1).forEach(function (h, i) { o.v[h] = parseFloat(String(r[i + 1] || '').replace(/,/g, '')) || 0; });
+      return o;
+    });
+    var metrics = head.slice(1).filter(Boolean);
+    var find = function (re, fb) { for (var i = 0; i < metrics.length; i++) if (re.test(metrics[i])) return metrics[i]; return fb; };
+    var base = find(/assign/i, metrics[0]);
+    var goal = find(/navigat|success/i, metrics[metrics.length - 1]);
+    var totals = {};
+    metrics.forEach(function (m) { totals[m] = people.reduce(function (s, p) { return s + p.v[m]; }, 0); });
+    return { metrics: metrics, base: base, goal: goal, people: people, totals: totals };
+  }
+
+  function render(m) {
+    var prev = last;
+    var ranked = m.people.slice().sort(function (a, b) { return pct(b.v[m.goal], b.v[m.base]) - pct(a.v[m.goal], a.v[m.base]) || b.v[m.goal] - a.v[m.goal]; });
+    var lead = ranked[0];
+    var teamRate = pct(m.totals[m.goal], m.totals[m.base]);
+
+    $('headline').textContent = lead
+      ? lead.name + ' leads the team: ' + pct(lead.v[m.goal], lead.v[m.base]) + '% of patients navigated successfully'
+      : 'No coordinators in the sheet yet';
+    $('sub').textContent = 'Team average ' + teamRate + '% · ' + fmt(m.totals[m.goal]) + ' of ' + fmt(m.totals[m.base]) + ' ' + m.base.toLowerCase() + ' reached ' + m.goal.toLowerCase();
+
+    $('kpis').innerHTML = m.metrics.filter(function (x) { return x !== m.base || true; }).slice(0, 6).map(function (k) {
+      var changed = prev && prev.totals[k] !== m.totals[k];
+      var rate = k === m.base || /call/i.test(k) ? '' : '<span class="rate">' + pct(m.totals[k], m.totals[m.base]) + '% of assigned</span>';
+      return '<div class="kpi"><div class="num' + (changed ? ' flash' : '') + '">' + fmt(m.totals[k]) + '</div><div class="lbl">' + esc(k) + '</div>' + rate + '</div>';
+    }).join('');
+
+    var n = ranked.length;
+    $('board').innerHTML = ranked.map(function (p, i) {
+      var r = pct(p.v[m.goal], p.v[m.base]);
+      var cls = i === 0 ? ' top' : (i === n - 1 && n > 2 ? ' low' : '');
+      var was = prev && prev.byName[p.name];
+      var changed = was && was !== r;
+      return '<div class="row' + cls + '"><span class="rank">' + (i + 1) + '</span><span class="name">' + esc(p.name) + '</span>' +
+        '<span class="track"><span class="fill" style="width:' + r + '%"></span><span class="meta">' + fmt(p.v[m.goal]) + ' of ' + fmt(p.v[m.base]) + '</span></span>' +
+        '<span class="pct' + (changed ? ' flash' : '') + '">' + r + '%</span></div>';
+    }).join('');
+
+    var steps = m.metrics.filter(function (k) { return !/call/i.test(k); });
+    var max = m.totals[m.base] || 1;
+    $('funnel').innerHTML = steps.map(function (k, i) {
+      var t = m.totals[k];
+      var drop = i > 0 ? m.totals[steps[i - 1]] - t : 0;
+      return '<div class="step"><div class="top"><span>' + esc(k) + (drop > 0 ? ' <span class="drop">−' + fmt(drop) + '</span>' : '') + '</span><b>' + fmt(t) + '</b></div>' +
+        '<div class="bar"><i style="width:' + Math.min(100, t / max * 100) + '%"></i></div></div>';
+    }).join('');
+
+    $('count').textContent = m.people.length + ' coordinators · refreshes every ' + REFRESH_S + ' s';
+    var byName = {};
+    m.people.forEach(function (p) { byName[p.name] = pct(p.v[m.goal], p.v[m.base]); });
+    m.byName = byName;
+    last = m;
+  }
+
+  function setStatus(ok, text) {
+    $('live').className = ok ? 'live' : 'live err';
+    $('status').textContent = text;
+  }
+
+  function stamp() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+
+  function load() {
+    fetch(URL_CSV + '&_=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('Sheet answered ' + r.status); return r.text(); })
+      .then(function (t) {
+        if (/^\s*</.test(t)) throw new Error('The sheet is not shared for viewing');
+        render(toModel(parseCsv(t)));
+        setStatus(true, 'Live · updated ' + stamp());
+      })
+      .catch(function (e) {
+        setStatus(false, (last ? 'Showing last data · ' : '') + e.message + ' · retrying');
+        if (!last) $('headline').textContent = 'Waiting for the Google Sheet…';
+      });
+  }
+
+  load();
+  setInterval(load, REFRESH_S * 1000);
+}
+</script>
+</body>
+</html>
