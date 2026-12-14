@@ -3,91 +3,143 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Care team live board</title>
-<meta name="claude:search" content="A full-screen live TV dashboard for a care coordination team. It reads a Google Sheet every 30 seconds and shows team totals, a patient journey funnel and a coordinator leaderboard ranked by navigation success. Dark green signage style, made for wall-mounted screens.">
+<title>Care champions board</title>
+<meta name="claude:search" content="A bright, gamified TV leaderboard for a care coordination team. A crowned champion photo sits at the top with their stats on both sides, and below it a rotating leaderboard ranks everyone by points, calls, onboarding, reports and app downloads, with stock-style up and down rank arrows. Reads a Google Sheet live every 30 seconds.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mulish:wght@500;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#00463c;--deep:#00362e;--line:rgba(230,245,200,.16);--ink:#ffffff;--soft:#b9d6c9;--lime:#e6f5c8;--coral:#ff6f59;--bar:#7fd1a8}
+:root{color-scheme:light;--blue:#0e76bc;--blue-2:#3fa3e6;--plum:#953873;--plum-2:#c4549b;--gold:#f5b301;--silver:#9aa7b4;--bronze:#d07a3c;--up:#14a05b;--down:#e0433f;--ink:#1a1b1f;--soft:#6b7280;--tint:#eef6fc;--tint-2:#f8eef4;--line:#e6eaf0}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
-h1,h2,.num{font-family:"Inter Tight",Inter,system-ui,sans-serif}
-header{display:flex;align-items:flex-end;justify-content:space-between;gap:2vw;padding:2.6vh 3vw 1.6vh}
-h1{margin:0;font-size:clamp(26px,2.9vw,64px);line-height:1.05;font-weight:700;max-width:70vw}
-.sub{color:var(--soft);font-size:clamp(14px,1.1vw,24px);margin-top:.6vh}
-.live{display:flex;align-items:center;gap:.6vw;color:var(--lime);font-size:clamp(13px,1vw,22px);white-space:nowrap}
-.dot{width:.8vw;height:.8vw;min-width:10px;min-height:10px;border-radius:50%;background:var(--bar);box-shadow:0 0 0 0 rgba(127,209,168,.6);animation:pulse 2s infinite}
-.live.err{color:var(--coral)}.live.err .dot{background:var(--coral);animation:none}
-@keyframes pulse{70%{box-shadow:0 0 0 .8vw rgba(127,209,168,0)}100%{box-shadow:0 0 0 0 rgba(127,209,168,0)}}
-.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 3vw}
-.kpi{padding:1.8vh 1vw 1.8vh 0}
-.kpi+.kpi{padding-left:1.2vw;border-left:1px solid var(--line)}
-.kpi .num{font-size:clamp(28px,3.4vw,76px);font-weight:700;line-height:1}
-.kpi .lbl{color:var(--soft);font-size:clamp(12px,.95vw,20px);margin-top:.5vh}
-.kpi .rate{color:var(--lime);font-size:clamp(12px,.95vw,20px);font-weight:600}
-main{flex:1;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:3vw;padding:2.4vh 3vw 2.6vh;min-height:0}
-section{display:flex;flex-direction:column;min-height:0}
-h2{margin:0 0 1.4vh;font-size:clamp(16px,1.35vw,30px);font-weight:600;color:var(--lime)}
-.board{flex:1;display:grid;grid-auto-rows:minmax(0,1fr);gap:.6vh;min-height:0}
-.row{display:grid;grid-template-columns:2.2em minmax(0,7.5em) minmax(0,1fr) 4.2em;align-items:center;gap:1vw;font-size:clamp(14px,1.25vw,28px)}
-.rank{color:var(--soft);font-weight:600;text-align:right}
-.name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.track{height:62%;min-height:12px;background:rgba(255,255,255,.07);border-radius:4px;position:relative;overflow:hidden}
-.fill{position:absolute;inset:0 auto 0 0;background:var(--bar);border-radius:4px;transition:width .8s ease}
-.row.top .fill{background:var(--lime)}
-.row.low .fill{background:var(--coral)}
-.row .meta{position:absolute;left:.6em;top:50%;transform:translateY(-50%);font-size:.72em;color:#00362e;font-weight:600;white-space:nowrap}
-.pct{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;text-align:right}
-.funnel{flex:1;display:grid;grid-auto-rows:minmax(0,1fr);gap:1vh;min-height:0}
-.step{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.4vh}
-.step .top{display:flex;justify-content:space-between;align-items:baseline;font-size:clamp(13px,1.05vw,24px);color:var(--soft)}
-.step .top b{color:var(--ink);font-family:"Inter Tight",Inter,sans-serif;font-size:1.3em}
-.step .bar{background:var(--deep);border-radius:4px;overflow:hidden;min-height:10px}
-.step .bar i{display:block;height:100%;background:var(--bar);transition:width .8s ease}
-.step:first-child .bar i{background:var(--lime)}
-.drop{color:var(--coral)}
-footer{display:flex;justify-content:space-between;padding:0 3vw 1.6vh;color:var(--soft);font-size:clamp(11px,.8vw,18px)}
-.flash{animation:flash 1.6s ease}
-@keyframes flash{0%{color:var(--coral)}100%{}}
-.msg{margin:auto;text-align:center;color:var(--soft);font-size:clamp(16px,1.6vw,34px)}
-@media(max-width:900px){body{overflow:auto}main{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi:nth-child(4){border-left:0;padding-left:0}.board,.funnel{min-height:60vh}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body{background:#fff;color:var(--ink);font:500 16px/1.3 Mulish,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+.num{font-variant-numeric:tabular-nums}
+header{display:flex;align-items:center;justify-content:space-between;padding:1.8vh 3vw 0;gap:2vw}
+.brand{display:flex;align-items:center;gap:1vw}
+.logo{width:3.4vw;height:3.4vw;min-width:34px;min-height:34px;border-radius:28%;background:linear-gradient(135deg,var(--blue),var(--plum));display:grid;place-items:center;color:#fff;font-weight:900;font-size:clamp(16px,1.7vw,34px)}
+h1{margin:0;font-size:clamp(22px,2.3vw,46px);font-weight:900;color:var(--blue);line-height:1}
+.week{color:var(--soft);font-size:clamp(12px,1vw,20px);margin-top:.4vh;font-weight:700}
+.live{display:flex;align-items:center;gap:.6vw;font-weight:800;font-size:clamp(12px,1vw,20px);color:var(--up);background:#e9f8f0;padding:.7vh 1.1vw;border-radius:99px;white-space:nowrap}
+.live.err{color:var(--down);background:#fdeceb}
+.dot{width:10px;height:10px;border-radius:50%;background:currentColor;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.25}}
+
+/* champion */
+.champ{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:2.4vw;padding:1.2vh 3vw 0;height:45vh}
+.stats{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:1.4vh;height:88%}
+.stat{border-radius:18px;padding:1.2vh 1.4vw;display:flex;align-items:center;justify-content:space-between;gap:1vw;background:var(--tint);position:relative;overflow:hidden}
+.stats.r .stat{background:var(--tint-2);flex-direction:row-reverse;text-align:right}
+.stat .v{font-weight:900;font-size:clamp(26px,3.4vw,72px);line-height:1;color:var(--blue)}
+.stats.r .stat .v{color:var(--plum)}
+.stat .l{font-weight:800;font-size:clamp(12px,1.15vw,24px);color:var(--ink)}
+.stat .t{display:block;margin-top:.4vh;font-size:clamp(10px,.85vw,17px);color:var(--soft);font-weight:700}
+.stat .t.top{color:#b07d00}
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;position:relative}
+.ring{width:30vh;height:30vh;border-radius:50%;padding:.9vh;background:conic-gradient(var(--gold),var(--plum-2),var(--blue-2),var(--gold));position:relative;box-shadow:0 1.6vh 4vh rgba(14,118,188,.22)}
+.crown{position:absolute;top:-4.2vh;left:50%;transform:translateX(-50%) rotate(-6deg);width:9vh;height:auto;filter:drop-shadow(0 .4vh .6vh rgba(0,0,0,.18))}
+.badge1{position:absolute;bottom:-.6vh;right:1.4vh;background:var(--gold);color:#fff;font-weight:900;font-size:clamp(14px,2.2vh,30px);width:6.4vh;height:6.4vh;border-radius:50%;display:grid;place-items:center;border:.5vh solid #fff}
+.ava{width:100%;height:100%;border-radius:50%;overflow:hidden;display:grid;place-items:center;color:#fff;font-weight:900;background:linear-gradient(135deg,var(--blue),var(--plum));position:relative;border:.6vh solid #fff}
+.ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ring .ava{font-size:10vh}
+.hero .who{margin-top:1.6vh;font-weight:900;font-size:clamp(24px,4.6vh,60px);line-height:1}
+.hero .title{margin-top:.8vh;display:inline-flex;gap:.6vw;align-items:center;font-weight:800;font-size:clamp(12px,2vh,26px);color:#fff;background:linear-gradient(90deg,var(--blue),var(--plum));padding:.7vh 1.4vw;border-radius:99px}
+
+/* board */
+.board{flex:1;display:flex;flex-direction:column;padding:1.6vh 3vw 1vh;min-height:0}
+.tabs{display:flex;gap:.6vw;flex-wrap:wrap;align-items:center;margin-bottom:1.2vh}
+.tab{font-weight:800;font-size:clamp(11px,1vw,20px);padding:.6vh 1vw;border-radius:99px;color:var(--soft);background:#f3f5f8;position:relative;overflow:hidden}
+.tab.on{color:#fff;background:var(--blue)}
+.tab.on::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:100%;background:rgba(255,255,255,.75);transform-origin:left;animation:tick var(--rot,12s) linear forwards}
+@keyframes tick{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.tabs .hint{margin-left:auto;color:var(--soft);font-weight:700;font-size:clamp(10px,.85vw,17px)}
+.rows{flex:1;display:grid;gap:.8vh 2.4vw;min-height:0;grid-auto-flow:column}
+.row{display:grid;grid-template-columns:3.2vw 5.6vh minmax(0,13vw) auto minmax(0,1fr) auto;align-items:center;gap:1vw;background:#fff;border:1px solid var(--line);border-radius:14px;padding:0 1.2vw 0 .8vw;font-size:clamp(13px,1.35vw,28px);animation:in .5s both;box-shadow:0 .3vh .8vh rgba(16,24,40,.04)}
+.row.p1{border-color:#f6d46a;background:#fffbea}.row.p2{background:#f6f8fa}.row.p3{background:#fdf5ee}
+@keyframes in{from{transform:translateX(-1.5vw)}}
+.rk{font-weight:900;font-size:1.3em;color:var(--soft);text-align:center}
+.p1 .rk{color:var(--gold)}.p2 .rk{color:var(--silver)}.p3 .rk{color:var(--bronze)}
+.row .ava{width:5.6vh;height:5.6vh;font-size:2.2vh;border-width:.3vh}
+.nm{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv{font-weight:900;font-size:.72em;padding:.25vh .55vw;border-radius:8px;white-space:nowrap}
+.mv.u{color:var(--up);background:#e5f6ed}.mv.d{color:var(--down);background:#fde9e8}.mv.s{color:#9aa3ad;background:#f1f3f5}
+.trk{height:1.6vh;min-height:8px;background:#eef1f5;border-radius:99px;overflow:hidden;display:flex;align-items:center;gap:.8vw}
+.trk i{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,var(--blue-2),var(--blue));transform-origin:left;animation:grow .9s .15s both}
+.row:nth-child(even) .trk i{background:linear-gradient(90deg,var(--plum-2),var(--plum))}
+.p1 .trk i{background:linear-gradient(90deg,#ffd54a,var(--gold))!important}
+@keyframes grow{from{transform:scaleX(.1)}}
+.val{font-weight:900;text-align:right;white-space:nowrap}
+.val small{font-size:.6em;color:var(--soft);font-weight:700;margin-left:.3vw}
+.chase{justify-self:start;font-size:.62em;font-weight:800;color:var(--plum);background:var(--tint-2);padding:.3vh .7vw;border-radius:8px;white-space:nowrap}
+footer{display:flex;justify-content:space-between;gap:2vw;padding:0 3vw 1.2vh;color:var(--soft);font-size:clamp(10px,.8vw,16px);font-weight:700}
+.msg{grid-column:1/-1;align-self:center;text-align:center;color:var(--soft);font-weight:800;font-size:clamp(16px,1.6vw,32px)}
+
+/* confetti for a new champion */
+.cf{position:fixed;top:-3vh;width:1vw;height:1.8vh;border-radius:2px;pointer-events:none;animation:fall 3.2s ease-in forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.2}}
+@media(max-width:900px){body{overflow:auto}.champ{grid-template-columns:1fr;height:auto}.stats{height:auto}.rows{grid-auto-flow:row!important;grid-template-rows:none!important}.row{min-height:56px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
 <header>
-  <div>
-    <h1 id="headline">Loading the team's numbers…</h1>
-    <div class="sub" id="sub">Care coordination · live from Google Sheets</div>
+  <div class="brand">
+    <div class="logo">4</div>
+    <div><h1>Care champions</h1><div class="week" id="week">This week's leaderboard</div></div>
   </div>
   <div class="live" id="live"><span class="dot"></span><span id="status">Connecting</span></div>
 </header>
-<div class="kpis" id="kpis"></div>
-<main id="main">
-  <section>
-    <h2>Navigation success by coordinator</h2>
-    <div class="board" id="board"></div>
-  </section>
-  <section>
-    <h2>Team patient journey</h2>
-    <div class="funnel" id="funnel"></div>
-  </section>
-</main>
-<footer><span id="count"></span><span>Edit the Google Sheet and this screen updates on its own</span></footer>
+
+<section class="champ" id="champ">
+  <div class="stats" id="statsL"></div>
+  <div class="hero">
+    <div class="ring">
+      <svg class="crown" viewBox="0 0 64 44" aria-hidden="true"><path d="M4 14l14 12L32 4l14 22 14-12-6 28H10z" fill="#f5b301" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="4" cy="14" r="4" fill="#f5b301"/><circle cx="32" cy="4" r="4" fill="#f5b301"/><circle cx="60" cy="14" r="4" fill="#f5b301"/></svg>
+      <div class="ava" id="heroAva"></div>
+      <div class="badge1">#1</div>
+    </div>
+    <div class="who" id="heroName">Loading…</div>
+    <div class="title" id="heroTitle">Champion of the week</div>
+  </div>
+  <div class="stats r" id="statsR"></div>
+</section>
+
+<section class="board">
+  <div class="tabs" id="tabs"></div>
+  <div class="rows" id="rows"></div>
+</section>
+
+<footer><span id="points"></span><span id="foot">Update the Google Sheet and this screen follows within 30 seconds</span></footer>
+
 <script>
 {
   var qs = new URLSearchParams(location.search);
   var SHEET = qs.get('sheet') || '1Pxjtf1DwLI5yRt17hxYlF831XaA_DSqqdOlm2fymaHU';
   var GID = qs.get('gid') || '0';
   var REFRESH_S = Math.max(10, parseInt(qs.get('refresh') || '30', 10) || 30);
-  var URL_CSV = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(SHEET) + '/gviz/tq?tqx=out:csv&gid=' + encodeURIComponent(GID);
+  var ROTATE_S = Math.max(6, parseInt(qs.get('rotate') || '12', 10) || 12);
+  var CSV_URL = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(SHEET) + '/gviz/tq?tqx=out:csv&gid=' + encodeURIComponent(GID);
+  var PHOTO_EXT = ['jpg', 'jpeg', 'png', 'webp'];
 
-  var last = null;
+  // Metrics the board knows about: how to find the column, how it is labelled, points per unit.
+  var METRICS = [
+    { key: 'intro', re: /intro/i, label: 'Intro calls', pts: 1 },
+    { key: 'follow', re: /follow/i, label: 'Follow-up calls', pts: 1 },
+    { key: 'onboard', re: /onboard/i, label: 'Onboarding done', pts: 3 },
+    { key: 'reports', re: /report/i, label: 'Reports collected', pts: 2 },
+    { key: 'apps', re: /app|download/i, label: 'App downloads', pts: 2 },
+    { key: 'assigned', re: /assign/i, label: 'Patients assigned', pts: 0 }
+  ];
+  var VIEWS = [{ key: 'points', label: 'Overall points' }].concat(
+    METRICS.filter(function (m) { return m.pts > 0; }).map(function (m) { return { key: m.key, label: m.label }; })
+  );
+
   var $ = function (id) { return document.getElementById(id); };
-  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var fmt = function (n) { return Math.round(n).toLocaleString('en-IN'); };
-  var pct = function (a, b) { return b > 0 ? Math.round(a / b * 100) : 0; };
+  var state = { people: [], cols: {}, view: 0, champ: null, ok: false };
+  var photoCache = {};
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fmt(n) { return Math.round(n).toLocaleString('en-IN'); }
+  function slug(s) { return s.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, ''); }
+  function initials(s) { return s.trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); }
 
   function parseCsv(text) {
     var rows = [], row = [], cur = '', q = false;
@@ -108,90 +160,199 @@ footer{display:flex;justify-content:space-between;padding:0 3vw 1.6vh;color:var(
     return rows.filter(function (r) { return r.some(function (c) { return c.trim() !== ''; }); });
   }
 
-  function toModel(rows) {
+  // Build one record per person. Same name twice (any case/spacing) = the later row wins.
+  function toPeople(rows) {
     if (rows.length < 2) throw new Error('The sheet has no data rows yet');
     var head = rows[0].map(function (h) { return h.trim(); });
-    var people = rows.slice(1).filter(function (r) { return (r[0] || '').trim(); }).map(function (r) {
-      var o = { name: r[0].trim(), v: {} };
-      head.slice(1).forEach(function (h, i) { o.v[h] = parseFloat(String(r[i + 1] || '').replace(/,/g, '')) || 0; });
-      return o;
-    });
-    var metrics = head.slice(1).filter(Boolean);
-    var find = function (re, fb) { for (var i = 0; i < metrics.length; i++) if (re.test(metrics[i])) return metrics[i]; return fb; };
-    var base = find(/assign/i, metrics[0]);
-    var goal = find(/navigat|success/i, metrics[metrics.length - 1]);
-    var totals = {};
-    metrics.forEach(function (m) { totals[m] = people.reduce(function (s, p) { return s + p.v[m]; }, 0); });
-    return { metrics: metrics, base: base, goal: goal, people: people, totals: totals };
-  }
-
-  function render(m) {
-    var prev = last;
-    var ranked = m.people.slice().sort(function (a, b) { return pct(b.v[m.goal], b.v[m.base]) - pct(a.v[m.goal], a.v[m.base]) || b.v[m.goal] - a.v[m.goal]; });
-    var lead = ranked[0];
-    var teamRate = pct(m.totals[m.goal], m.totals[m.base]);
-
-    $('headline').textContent = lead
-      ? lead.name + ' leads the team: ' + pct(lead.v[m.goal], lead.v[m.base]) + '% of patients navigated successfully'
-      : 'No coordinators in the sheet yet';
-    $('sub').textContent = 'Team average ' + teamRate + '% · ' + fmt(m.totals[m.goal]) + ' of ' + fmt(m.totals[m.base]) + ' ' + m.base.toLowerCase() + ' reached ' + m.goal.toLowerCase();
-
-    $('kpis').innerHTML = m.metrics.filter(function (x) { return x !== m.base || true; }).slice(0, 6).map(function (k) {
-      var changed = prev && prev.totals[k] !== m.totals[k];
-      var rate = k === m.base || /call/i.test(k) ? '' : '<span class="rate">' + pct(m.totals[k], m.totals[m.base]) + '% of assigned</span>';
-      return '<div class="kpi"><div class="num' + (changed ? ' flash' : '') + '">' + fmt(m.totals[k]) + '</div><div class="lbl">' + esc(k) + '</div>' + rate + '</div>';
-    }).join('');
-
-    var n = ranked.length;
-    $('board').innerHTML = ranked.map(function (p, i) {
-      var r = pct(p.v[m.goal], p.v[m.base]);
-      var cls = i === 0 ? ' top' : (i === n - 1 && n > 2 ? ' low' : '');
-      var was = prev && prev.byName[p.name];
-      var changed = was && was !== r;
-      return '<div class="row' + cls + '"><span class="rank">' + (i + 1) + '</span><span class="name">' + esc(p.name) + '</span>' +
-        '<span class="track"><span class="fill" style="width:' + r + '%"></span><span class="meta">' + fmt(p.v[m.goal]) + ' of ' + fmt(p.v[m.base]) + '</span></span>' +
-        '<span class="pct' + (changed ? ' flash' : '') + '">' + r + '%</span></div>';
-    }).join('');
-
-    var steps = m.metrics.filter(function (k) { return !/call/i.test(k); });
-    var max = m.totals[m.base] || 1;
-    $('funnel').innerHTML = steps.map(function (k, i) {
-      var t = m.totals[k];
-      var drop = i > 0 ? m.totals[steps[i - 1]] - t : 0;
-      return '<div class="step"><div class="top"><span>' + esc(k) + (drop > 0 ? ' <span class="drop">−' + fmt(drop) + '</span>' : '') + '</span><b>' + fmt(t) + '</b></div>' +
-        '<div class="bar"><i style="width:' + Math.min(100, t / max * 100) + '%"></i></div></div>';
-    }).join('');
-
-    $('count').textContent = m.people.length + ' coordinators · refreshes every ' + REFRESH_S + ' s';
+    var cols = {};
+    METRICS.forEach(function (m) { head.forEach(function (h, i) { if (i > 0 && cols[m.key] === undefined && m.re.test(h)) cols[m.key] = i; }); });
+    var photoCol = -1;
+    head.forEach(function (h, i) { if (i > 0 && (/photo|image|pic/i.test(h) || h === '')) photoCol = photoCol < 0 ? i : photoCol; });
     var byName = {};
-    m.people.forEach(function (p) { byName[p.name] = pct(p.v[m.goal], p.v[m.base]); });
-    m.byName = byName;
-    last = m;
+    rows.slice(1).forEach(function (r) {
+      var name = (r[0] || '').trim();
+      if (!name) return;
+      var p = { name: name, v: {}, photo: photoCol > 0 ? (r[photoCol] || '').trim() : '' };
+      METRICS.forEach(function (m) {
+        var i = cols[m.key];
+        p.v[m.key] = i === undefined ? 0 : (parseFloat(String(r[i] || '').replace(/,/g, '')) || 0);
+      });
+      p.v.points = METRICS.reduce(function (s, m) { return s + p.v[m.key] * m.pts; }, 0);
+      byName[name.toLowerCase().replace(/\s+/g, ' ')] = p;
+    });
+    state.cols = cols;
+    return Object.keys(byName).map(function (k) { return byName[k]; });
   }
 
-  function setStatus(ok, text) {
-    $('live').className = ok ? 'live' : 'live err';
-    $('status').textContent = text;
+  function ranked(key) {
+    return state.people.slice().sort(function (a, b) { return b.v[key] - a.v[key] || b.v.points - a.v.points || a.name.localeCompare(b.name); });
   }
 
-  function stamp() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+  // Week key (Monday start) and the rank baseline kept on this screen, for stock-style movement arrows.
+  function weekKey() {
+    var d = new Date(); var day = (d.getDay() + 6) % 7; d.setDate(d.getDate() - day);
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+  function weekLabel() {
+    var d = new Date(); var day = (d.getDay() + 6) % 7; d.setDate(d.getDate() - day);
+    return 'Week of ' + d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + ' · ' + new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' });
+  }
+  function loadBase() { try { return JSON.parse(localStorage.getItem('cb-base-' + weekKey()) || 'null'); } catch (e) { return null; } }
+  function saveBase(b) { try { localStorage.setItem('cb-base-' + weekKey(), JSON.stringify(b)); } catch (e) { /* storage unavailable: arrows stay neutral */ } }
+  function ranksFor(key) { var o = {}; ranked(key).forEach(function (p, i) { o[p.name] = i + 1; }); return o; }
+  function baseline() {
+    var b = loadBase() || {};
+    var changed = false;
+    VIEWS.forEach(function (v) {
+      b[v.key] = b[v.key] || {};
+      var now = ranksFor(v.key);
+      Object.keys(now).forEach(function (n) { if (b[v.key][n] === undefined) { b[v.key][n] = now[n]; changed = true; } });
+    });
+    if (changed) saveBase(b);
+    return b;
+  }
+  function moveChip(base, key, name, rank) {
+    var was = base[key] && base[key][name];
+    if (!was || was === rank) return '<span class="mv s">–</span>';
+    return was > rank ? '<span class="mv u">▲ ' + (was - rank) + '</span>' : '<span class="mv d">▼ ' + (rank - was) + '</span>';
+  }
+
+  // Photos: a link in the sheet's photo column wins, otherwise photos/<name>.jpg|png|… beside this page.
+  function driveToImg(u) {
+    var m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/);
+    return m ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w600' : u;
+  }
+  function resolvePhoto(p) {
+    var key = p.name + '|' + p.photo;
+    if (photoCache[key] !== undefined) return Promise.resolve(photoCache[key]);
+    var list = /^https?:\/\//.test(p.photo) ? [driveToImg(p.photo)] : [];
+    PHOTO_EXT.forEach(function (e) { list.push('photos/' + slug(p.name) + '.' + e); });
+    return new Promise(function (done) {
+      (function next(i) {
+        if (i >= list.length) { photoCache[key] = null; return done(null); }
+        var im = new Image();
+        im.onload = function () { photoCache[key] = list[i]; done(list[i]); };
+        im.onerror = function () { next(i + 1); };
+        im.src = list[i];
+      })(0);
+    });
+  }
+  function fillAvatars(root) {
+    var nodes = root.querySelectorAll('.ava[data-n]');
+    Array.prototype.forEach.call(nodes, function (el) {
+      var p = state.people.filter(function (x) { return x.name === el.getAttribute('data-n'); })[0];
+      if (!p) return;
+      resolvePhoto(p).then(function (src) {
+        if (!src || el.querySelector('img')) return;
+        var im = document.createElement('img'); im.alt = ''; im.src = src; el.appendChild(im);
+      });
+    });
+  }
+  function avatar(p) { return '<div class="ava" data-n="' + esc(p.name) + '">' + esc(initials(p.name)) + '</div>'; }
+
+  function metric(key) { return METRICS.filter(function (m) { return m.key === key; })[0]; }
+  function leaderOf(key) { var r = ranked(key); return r.length ? r[0].name : ''; }
+
+  function renderChampion() {
+    var top = ranked('points')[0];
+    if (!top) return;
+    var heroAva = $('heroAva');
+    if (heroAva.getAttribute('data-n') !== top.name) {
+      if (state.champ && state.champ !== top.name) confetti();
+      heroAva.setAttribute('data-n', top.name);
+      heroAva.textContent = initials(top.name);
+      fillAvatars(heroAva.parentNode);
+    }
+    state.champ = top.name;
+    $('heroName').textContent = top.name;
+    $('heroTitle').textContent = 'Champion of the week · ' + fmt(top.v.points) + ' pts';
+    var card = function (k) {
+      var m = metric(k);
+      if (!m || state.cols[k] === undefined) return '';
+      var lead = leaderOf(k) === top.name && m.pts > 0;
+      return '<div class="stat"><div class="l">' + esc(m.label) + '<span class="t' + (lead ? ' top' : '') + '">' + (lead ? '★ Best in team' : '#' + (ranked(k).map(function (p) { return p.name; }).indexOf(top.name) + 1) + ' in team') + '</span></div><div class="v num">' + fmt(top.v[k]) + '</div></div>';
+    };
+    $('statsL').innerHTML = ['intro', 'follow', 'onboard'].map(card).join('');
+    $('statsR').innerHTML = ['reports', 'apps', 'assigned'].map(card).join('');
+  }
+
+  function renderBoard() {
+    var view = VIEWS[state.view];
+    var base = baseline();
+    $('tabs').innerHTML = VIEWS.map(function (v, i) { return '<span class="tab' + (i === state.view ? ' on' : '') + '" style="--rot:' + ROTATE_S + 's">' + esc(v.label) + '</span>'; }).join('') +
+      '<span class="hint">▲▼ = places moved since Monday</span>';
+    var list = ranked(view.key);
+    var start = view.key === 'points' ? 1 : 0; // overall #1 is already crowned above
+    var rows = list.slice(start);
+    if (!rows.length) { $('rows').innerHTML = '<div class="msg">More people will appear here as the sheet fills up</div>'; return; }
+    var max = list[0].v[view.key] || 1;
+    var unit = view.key === 'points' ? 'pts' : '';
+    var perCol = rows.length > 8 ? Math.ceil(rows.length / 2) : rows.length;
+    $('rows').style.gridTemplateRows = 'repeat(' + perCol + ',minmax(0,1fr))';
+    $('rows').innerHTML = rows.map(function (p, i) {
+      var rank = i + 1 + start;
+      var gap = rank === 2 ? list[0].v[view.key] - p.v[view.key] + 1 : 0;
+      var chase = rank === 2 && list[0].v[view.key] > 0
+        ? '<span class="chase">' + fmt(gap) + ' ' + (unit || 'more') + ' to take #1 from ' + esc(list[0].name) + '</span>' : '';
+      return '<div class="row p' + rank + (chase ? ' has-chase' : '') + '" style="animation-delay:' + (i * 60) + 'ms">' +
+        '<span class="rk">#' + rank + '</span>' + avatar(p) + '<span class="nm">' + esc(p.name) + '</span>' +
+        moveChip(base, view.key, p.name, rank) +
+        (chase || '<span class="trk"><i style="width:' + Math.max(2, p.v[view.key] / max * 100) + '%"></i></span>') +
+        '<span class="val num">' + fmt(p.v[view.key]) + (unit ? '<small>' + unit + '</small>' : '') + '</span></div>';
+    }).join('');
+    fillAvatars($('rows'));
+  }
+
+  function renderPoints() {
+    $('points').textContent = 'Points: ' + METRICS.filter(function (m) { return m.pts > 0; }).map(function (m) { return m.label.toLowerCase() + ' ' + m.pts; }).join(' · ');
+    $('week').textContent = weekLabel();
+  }
+
+  function confetti() {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var colors = ['#0e76bc', '#953873', '#f5b301', '#3fa3e6', '#c4549b'];
+    for (var i = 0; i < 60; i++) {
+      var c = document.createElement('i');
+      c.className = 'cf';
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.background = colors[i % colors.length];
+      c.style.animationDelay = Math.random() * 0.8 + 's';
+      document.body.appendChild(c);
+      setTimeout(function (el) { el.remove(); }, 4500, c);
+    }
+  }
+
+  function setStatus(ok, text) { $('live').className = ok ? 'live' : 'live err'; $('status').textContent = text; }
 
   function load() {
-    fetch(URL_CSV + '&_=' + Date.now(), { cache: 'no-store' })
+    fetch(CSV_URL + '&_=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('Sheet answered ' + r.status); return r.text(); })
       .then(function (t) {
         if (/^\s*</.test(t)) throw new Error('The sheet is not shared for viewing');
-        render(toModel(parseCsv(t)));
-        setStatus(true, 'Live · updated ' + stamp());
+        state.people = toPeople(parseCsv(t));
+        if (!state.people.length) throw new Error('No names in the sheet yet');
+        var first = !state.ok;
+        state.ok = true;
+        renderPoints();
+        renderChampion();
+        if (first) renderBoard();
+        setStatus(true, 'Live · ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }));
       })
       .catch(function (e) {
-        setStatus(false, (last ? 'Showing last data · ' : '') + e.message + ' · retrying');
-        if (!last) $('headline').textContent = 'Waiting for the Google Sheet…';
+        setStatus(false, (state.ok ? 'Showing last data · ' : '') + e.message);
+        if (!state.ok) $('heroName').textContent = 'Waiting for the sheet…';
       });
+  }
+
+  function rotate() {
+    if (!state.ok) return;
+    state.view = (state.view + 1) % VIEWS.length;
+    renderBoard();
   }
 
   load();
   setInterval(load, REFRESH_S * 1000);
+  setInterval(rotate, ROTATE_S * 1000);
 }
 </script>
 </body>
